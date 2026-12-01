@@ -125,12 +125,12 @@ func (UserBasicQueryType) EnumDescriptor() ([]byte, []int) {
 
 type QueryDeviceBindInfoRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 设备 ID，与 deviceSn 至少填写一个。
-	DeviceId string `protobuf:"bytes,1,opt,name=deviceId,proto3" json:"deviceId,omitempty"`
-	// 设备 SN，与 deviceId 至少填写一个。
-	DeviceSn string `protobuf:"bytes,2,opt,name=deviceSn,proto3" json:"deviceSn,omitempty"`
-	// 用户手机号。
-	Phone         string `protobuf:"bytes,3,opt,name=phone,proto3" json:"phone,omitempty"`
+	// 设备 ID 列表，与 deviceSns 至少填写一个。最多 200 个。
+	DeviceIds []string `protobuf:"bytes,1,rep,name=deviceIds,proto3" json:"deviceIds,omitempty"`
+	// 设备 SN 列表，与 deviceIds 至少填写一个。最多 200 个。
+	DeviceSns []string `protobuf:"bytes,2,rep,name=deviceSns,proto3" json:"deviceSns,omitempty"`
+	// 用户手机号列表。最多 200 个。
+	Phones        []string `protobuf:"bytes,3,rep,name=phones,proto3" json:"phones,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -165,25 +165,25 @@ func (*QueryDeviceBindInfoRequest) Descriptor() ([]byte, []int) {
 	return file_user_and_device_query_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *QueryDeviceBindInfoRequest) GetDeviceId() string {
+func (x *QueryDeviceBindInfoRequest) GetDeviceIds() []string {
 	if x != nil {
-		return x.DeviceId
+		return x.DeviceIds
 	}
-	return ""
+	return nil
 }
 
-func (x *QueryDeviceBindInfoRequest) GetDeviceSn() string {
+func (x *QueryDeviceBindInfoRequest) GetDeviceSns() []string {
 	if x != nil {
-		return x.DeviceSn
+		return x.DeviceSns
 	}
-	return ""
+	return nil
 }
 
-func (x *QueryDeviceBindInfoRequest) GetPhone() string {
+func (x *QueryDeviceBindInfoRequest) GetPhones() []string {
 	if x != nil {
-		return x.Phone
+		return x.Phones
 	}
-	return ""
+	return nil
 }
 
 type QueryDeviceBindInfoResponse struct {
@@ -192,8 +192,8 @@ type QueryDeviceBindInfoResponse struct {
 	Status int32 `protobuf:"varint,1,opt,name=status,proto3" json:"status,omitempty"`
 	// 结果说明。
 	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	// 设备绑定信息。
-	Data          *DeviceBindInfo `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	// 命中的设备绑定信息。未命中的条件不占位，同一条绑定记录只返回一次。
+	Data          []*DeviceBindInfo `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -242,7 +242,7 @@ func (x *QueryDeviceBindInfoResponse) GetMessage() string {
 	return ""
 }
 
-func (x *QueryDeviceBindInfoResponse) GetData() *DeviceBindInfo {
+func (x *QueryDeviceBindInfoResponse) GetData() []*DeviceBindInfo {
 	if x != nil {
 		return x.Data
 	}
@@ -1101,15 +1101,15 @@ var File_user_and_device_query_proto protoreflect.FileDescriptor
 const file_user_and_device_query_proto_rawDesc = "" +
 	"\n" +
 	"\x1buser_and_device_query.proto\x12\n" +
-	"basicquery\"j\n" +
-	"\x1aQueryDeviceBindInfoRequest\x12\x1a\n" +
-	"\bdeviceId\x18\x01 \x01(\tR\bdeviceId\x12\x1a\n" +
-	"\bdeviceSn\x18\x02 \x01(\tR\bdeviceSn\x12\x14\n" +
-	"\x05phone\x18\x03 \x01(\tR\x05phone\"\x7f\n" +
+	"basicquery\"p\n" +
+	"\x1aQueryDeviceBindInfoRequest\x12\x1c\n" +
+	"\tdeviceIds\x18\x01 \x03(\tR\tdeviceIds\x12\x1c\n" +
+	"\tdeviceSns\x18\x02 \x03(\tR\tdeviceSns\x12\x16\n" +
+	"\x06phones\x18\x03 \x03(\tR\x06phones\"\x7f\n" +
 	"\x1bQueryDeviceBindInfoResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\x05R\x06status\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12.\n" +
-	"\x04data\x18\x03 \x01(\v2\x1a.basicquery.DeviceBindInfoR\x04data\"\xb6\x02\n" +
+	"\x04data\x18\x03 \x03(\v2\x1a.basicquery.DeviceBindInfoR\x04data\"\xb6\x02\n" +
 	"\x0eDeviceBindInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x16\n" +
 	"\x06userId\x18\x02 \x01(\tR\x06userId\x12\x14\n" +

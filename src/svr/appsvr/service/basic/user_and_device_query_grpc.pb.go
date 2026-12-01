@@ -29,7 +29,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type UserAndDeviceQueryServiceClient interface {
-	// 按设备 ID 或 SN 与手机号查询设备绑定信息及设备别名。
+	// 按手机号列表，以及设备 ID 或 SN 列表查询设备绑定信息及设备别名。
 	QueryDeviceBindInfo(ctx context.Context, in *QueryDeviceBindInfoRequest, opts ...grpc.CallOption) (*QueryDeviceBindInfoResponse, error)
 	// 按手机号、userId 或设备 SN 查询用户基础信息。由 type 指定条件。
 	QueryUserBasicInfo(ctx context.Context, in *QueryUserBasicInfoRequest, opts ...grpc.CallOption) (*QueryUserBasicInfoResponse, error)
@@ -91,7 +91,7 @@ func (c *userAndDeviceQueryServiceClient) QueryDeviceGrowthSummary(ctx context.C
 // All implementations must embed UnimplementedUserAndDeviceQueryServiceServer
 // for forward compatibility.
 type UserAndDeviceQueryServiceServer interface {
-	// 按设备 ID 或 SN 与手机号查询设备绑定信息及设备别名。
+	// 按手机号列表，以及设备 ID 或 SN 列表查询设备绑定信息及设备别名。
 	QueryDeviceBindInfo(context.Context, *QueryDeviceBindInfoRequest) (*QueryDeviceBindInfoResponse, error)
 	// 按手机号、userId 或设备 SN 查询用户基础信息。由 type 指定条件。
 	QueryUserBasicInfo(context.Context, *QueryUserBasicInfoRequest) (*QueryUserBasicInfoResponse, error)
