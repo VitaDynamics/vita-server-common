@@ -2,8 +2,9 @@ name: Generate tag changelog
 
 on:
   push:
-    tags:
-      - "**"
+    tags-ignore:
+      - "*-test"
+      - "**/*-test"
 
 permissions:
   contents: write
@@ -11,70 +12,114 @@ permissions:
 jobs:
   generate-changelog:
     name: Generate changelog
+    if: ${{ !github.event.deleted }}
     runs-on:
       - self-hosted
       - test-env
       - change-record
 
     steps:
-      - name: Checkout repository
+      - name: Checkout default branch and all tags
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
       - name: Generate changelog file
         id: changelog
         env:
           TAG_NAME: ${{ github.ref_name }}
-          REPOSITORY: ${{ github.repository }}
-          SERVER_URL: ${{ github.server_url }}
+        shell: bash
         run: |
           set -euo pipefail
 
-          previous_tag="$(git describe --tags --abbrev=0 "${TAG_NAME}^" 2>/dev/null || true)"
+          version="${TAG_NAME#src/}"
+          file_name="${version//\//-}.md"
+          legacy_name="${TAG_NAME//\//-}.md"
+          if [[ ! -f "doc/${file_name}" && -f "doc/${legacy_name}" ]]; then
+            file_name="${legacy_name}"
+          fi
+          echo "file_name=${file_name}" >> "${GITHUB_OUTPUT}"
+
+          # 优先保留默认分支上已编写的版本说明，重跑时也不覆盖。
+          if [[ -f "doc/${file_name}" ]]; then
+            cp "doc/${file_name}" tag-changelog.md
+            cat tag-changelog.md >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
+          tag_ref="refs/tags/${TAG_NAME}"
+          prefix="${TAG_NAME%"${TAG_NAME##*/}"}"
+          previous_tag="$(git describe --tags --abbrev=0 --match "${prefix}*" --exclude '*-test' "${tag_ref}^" 2>/dev/null || true)"
           if [[ -n "${previous_tag}" ]]; then
-            commit_range="${previous_tag}..${TAG_NAME}"
-            compare_url="${SERVER_URL}/${REPOSITORY}/compare/${previous_tag}...${TAG_NAME}"
+            base="refs/tags/${previous_tag}"
           else
-            commit_range="${TAG_NAME}"
-            compare_url=""
+            base="$(git hash-object -t tree /dev/null)"
           fi
 
           {
-            echo "# ${TAG_NAME} 变更说明"
+            echo "# ${version} 变更说明"
             echo
-            echo "- 生成时间：$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
             if [[ -n "${previous_tag}" ]]; then
-              echo "- 对比范围：[${previous_tag}...${TAG_NAME}](${compare_url})"
+              printf '对比版本：`%s`\n' "${previous_tag}"
             else
-              echo "- 对比范围：仓库初始提交至 ${TAG_NAME}"
+              echo "对比版本：首次发布"
             fi
-            echo
-            echo "## 提交记录"
             echo
 
-            if [[ "$(git rev-list --count "${commit_range}")" -gt 0 ]]; then
-              git log --format="- %s ([\`%h\`](${SERVER_URL}/${REPOSITORY}/commit/%H))" "${commit_range}"
+            # 附注标签可直接提供“变更内容”和“升级影响”两个 Markdown 章节。
+            notes="$(git for-each-ref --format='%(contents)' "${tag_ref}" | awk '/^## 变更内容$/ {show=1} /^-----BEGIN / {exit} show')"
+            if [[ "${notes}" == *"## 升级影响"* ]]; then
+              printf '%s\n' "${notes}"
             else
-              echo "- 无新增提交"
+              echo "## 变更内容"
+              echo
+              git diff --unified=0 "${base}" "${tag_ref}" -- src/ | awk '
+                /^diff --git / {
+                  split($3, path, "/")
+                  proto = ($3 ~ /\.proto$/ && path[3] == "svr")
+                  if (path[3] != "svr") { modules[path[3]]=1; next }
+                  service=path[4]; sub(/svr$/, "", service); changed[service]=1
+                  next
+                }
+                !proto { next }
+                /^[+-][[:space:]]*rpc[[:space:]]/ {
+                  name=$0; sub(/^[+-][[:space:]]*rpc[[:space:]]+/, "", name); sub(/[[:space:](].*/, "", name)
+                  methods[service,name] += (substr($0,1,1) == "+" ? 1 : -1)
+                }
+                /^[+-]message / { new_message=1 }
+                /^[+-]}/ || /^@@/ { new_message=0 }
+                !new_message && /^[+-][[:space:]]*[[:alpha:]_.][^;]*[[:space:]][[:alnum:]_]+[[:space:]]*=[[:space:]]*[0-9]+/ {
+                  name=$0; sub(/[[:space:]]*=.*/, "", name); sub(/^.*[[:space:]]/, "", name)
+                  if (!seen[service,name]++) fields[service]=fields[service] (fields[service] ? "、" : "") "`" name "`"
+                }
+                END {
+                  if (!length(changed) && !length(modules)) print "- 本次未修改公共库源码。"
+                  for (key in methods) {
+                    split(key, parts, SUBSEP)
+                    action=methods[key] > 0 ? "新增" : (methods[key] < 0 ? "移除" : "调整")
+                    printf "- %s 服务：%s `%s`。\n", parts[1], action, parts[2]
+                    delete changed[parts[1]]
+                  }
+                  for (service in fields) {
+                    printf "- %s 服务：调整字段 %s。\n", service, fields[service]
+                    delete changed[service]
+                  }
+                  for (service in changed) printf "- %s 服务：更新服务代码。\n", service
+                  for (module in modules) printf "- 更新 `%s`。\n", module
+                }'
+              echo
+              echo "## 升级影响"
+              echo
+              if ! git diff --quiet "${base}" "${tag_ref}" -- src/svr/; then
+                echo "- 升级前请核对接口兼容性，使用新能力前先确认对应服务端已升级。"
+              else
+                echo "- 请按需更新公共库依赖。"
+              fi
             fi
-
-            echo
-            echo "## 变更文件"
-            echo
-            echo '```text'
-            if [[ -n "${previous_tag}" ]]; then
-              git diff --name-status "${previous_tag}" "${TAG_NAME}"
-            else
-              git ls-tree -r --name-only "${TAG_NAME}" | awk '{ print "A\t" $0 }'
-            fi
-            echo '```'
           } > tag-changelog.md
 
           cat tag-changelog.md >> "${GITHUB_STEP_SUMMARY}"
-          safe_tag="${TAG_NAME//\//-}"
-          echo "file_name=${safe_tag}.md" >> "${GITHUB_OUTPUT}"
-          cp tag-changelog.md "${RUNNER_TEMP}/${safe_tag}.md"
 
       - name: Upload changelog file
         uses: actions/upload-artifact@v4
@@ -82,12 +127,6 @@ jobs:
           name: tag-changelog
           path: tag-changelog.md
           if-no-files-found: error
-
-      - name: Checkout default branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          fetch-depth: 0
 
       - name: Commit changelog to doc directory
         env:
@@ -98,7 +137,7 @@ jobs:
           set -euo pipefail
 
           mkdir -p doc
-          cp "${RUNNER_TEMP}/${FILE_NAME}" "doc/${FILE_NAME}"
+          cp tag-changelog.md "doc/${FILE_NAME}"
 
           git add "doc/${FILE_NAME}"
           if git diff --cached --quiet; then
