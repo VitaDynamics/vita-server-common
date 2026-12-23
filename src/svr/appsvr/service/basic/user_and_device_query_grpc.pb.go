@@ -23,6 +23,7 @@ const (
 	UserAndDeviceQueryService_QueryUserBasicInfo_FullMethodName       = "/basicquery.UserAndDeviceQueryService/QueryUserBasicInfo"
 	UserAndDeviceQueryService_BatchQueryUserBasicInfo_FullMethodName  = "/basicquery.UserAndDeviceQueryService/BatchQueryUserBasicInfo"
 	UserAndDeviceQueryService_QueryDeviceGrowthSummary_FullMethodName = "/basicquery.UserAndDeviceQueryService/QueryDeviceGrowthSummary"
+	UserAndDeviceQueryService_QueryDeviceBindHistory_FullMethodName   = "/basicquery.UserAndDeviceQueryService/QueryDeviceBindHistory"
 )
 
 // UserAndDeviceQueryServiceClient is the client API for UserAndDeviceQueryService service.
@@ -37,6 +38,8 @@ type UserAndDeviceQueryServiceClient interface {
 	BatchQueryUserBasicInfo(ctx context.Context, in *BatchQueryUserBasicInfoRequest, opts ...grpc.CallOption) (*BatchQueryUserBasicInfoResponse, error)
 	// 按手机号与设备 SN 查询设备成长监控数据（对接 GetGrowthSummary）。
 	QueryDeviceGrowthSummary(ctx context.Context, in *QueryDeviceGrowthSummaryRequest, opts ...grpc.CallOption) (*QueryDeviceGrowthSummaryResponse, error)
+	// 按设备 SN 列表查询绑定历史，记录中同时返回用户名和手机号。
+	QueryDeviceBindHistory(ctx context.Context, in *QueryDeviceBindHistoryRequest, opts ...grpc.CallOption) (*QueryDeviceBindHistoryResponse, error)
 }
 
 type userAndDeviceQueryServiceClient struct {
@@ -87,6 +90,16 @@ func (c *userAndDeviceQueryServiceClient) QueryDeviceGrowthSummary(ctx context.C
 	return out, nil
 }
 
+func (c *userAndDeviceQueryServiceClient) QueryDeviceBindHistory(ctx context.Context, in *QueryDeviceBindHistoryRequest, opts ...grpc.CallOption) (*QueryDeviceBindHistoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryDeviceBindHistoryResponse)
+	err := c.cc.Invoke(ctx, UserAndDeviceQueryService_QueryDeviceBindHistory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UserAndDeviceQueryServiceServer is the server API for UserAndDeviceQueryService service.
 // All implementations must embed UnimplementedUserAndDeviceQueryServiceServer
 // for forward compatibility.
@@ -99,6 +112,8 @@ type UserAndDeviceQueryServiceServer interface {
 	BatchQueryUserBasicInfo(context.Context, *BatchQueryUserBasicInfoRequest) (*BatchQueryUserBasicInfoResponse, error)
 	// 按手机号与设备 SN 查询设备成长监控数据（对接 GetGrowthSummary）。
 	QueryDeviceGrowthSummary(context.Context, *QueryDeviceGrowthSummaryRequest) (*QueryDeviceGrowthSummaryResponse, error)
+	// 按设备 SN 列表查询绑定历史，记录中同时返回用户名和手机号。
+	QueryDeviceBindHistory(context.Context, *QueryDeviceBindHistoryRequest) (*QueryDeviceBindHistoryResponse, error)
 	mustEmbedUnimplementedUserAndDeviceQueryServiceServer()
 }
 
@@ -120,6 +135,9 @@ func (UnimplementedUserAndDeviceQueryServiceServer) BatchQueryUserBasicInfo(cont
 }
 func (UnimplementedUserAndDeviceQueryServiceServer) QueryDeviceGrowthSummary(context.Context, *QueryDeviceGrowthSummaryRequest) (*QueryDeviceGrowthSummaryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method QueryDeviceGrowthSummary not implemented")
+}
+func (UnimplementedUserAndDeviceQueryServiceServer) QueryDeviceBindHistory(context.Context, *QueryDeviceBindHistoryRequest) (*QueryDeviceBindHistoryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method QueryDeviceBindHistory not implemented")
 }
 func (UnimplementedUserAndDeviceQueryServiceServer) mustEmbedUnimplementedUserAndDeviceQueryServiceServer() {
 }
@@ -215,6 +233,24 @@ func _UserAndDeviceQueryService_QueryDeviceGrowthSummary_Handler(srv interface{}
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserAndDeviceQueryService_QueryDeviceBindHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryDeviceBindHistoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserAndDeviceQueryServiceServer).QueryDeviceBindHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserAndDeviceQueryService_QueryDeviceBindHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserAndDeviceQueryServiceServer).QueryDeviceBindHistory(ctx, req.(*QueryDeviceBindHistoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UserAndDeviceQueryService_ServiceDesc is the grpc.ServiceDesc for UserAndDeviceQueryService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -237,6 +273,10 @@ var UserAndDeviceQueryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "QueryDeviceGrowthSummary",
 			Handler:    _UserAndDeviceQueryService_QueryDeviceGrowthSummary_Handler,
+		},
+		{
+			MethodName: "QueryDeviceBindHistory",
+			Handler:    _UserAndDeviceQueryService_QueryDeviceBindHistory_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

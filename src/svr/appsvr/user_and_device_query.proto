@@ -16,6 +16,9 @@ service UserAndDeviceQueryService {
 
   // 按手机号与设备 SN 查询设备成长监控数据（对接 GetGrowthSummary）。
   rpc QueryDeviceGrowthSummary(QueryDeviceGrowthSummaryRequest) returns (QueryDeviceGrowthSummaryResponse);
+
+  // 按设备 SN 列表查询绑定历史，记录中同时返回用户名和手机号。
+  rpc QueryDeviceBindHistory(QueryDeviceBindHistoryRequest) returns (QueryDeviceBindHistoryResponse);
 }
 
 message QueryDeviceBindInfoRequest {
@@ -227,4 +230,64 @@ message DeviceGrowthSummaryItem {
 
   // 文本型当日值（duration_str）。
   string todayText = 5;
+}
+
+message QueryDeviceBindHistoryRequest {
+  // 设备 SN 列表。最多 200 个。
+  repeated string snList = 1;
+}
+
+message QueryDeviceBindHistoryResponse {
+  // 状态码：0 成功，其他失败。
+  int32 status = 1;
+
+  // 结果说明。
+  string message = 2;
+
+  // 命中的绑定历史。未命中的 SN 不占位。
+  repeated DeviceBindHistoryInfo data = 3;
+}
+
+message DeviceBindHistoryInfo {
+  // 历史记录 ID。
+  uint64 id = 1;
+
+  // 用户 ID。
+  string userId = 2;
+
+  // 用户名，对应 app_user.nickname。
+  string userName = 3;
+
+  // 用户手机号。
+  string phone = 4;
+
+  // 绑定前的绑定人 user_id。
+  string preUserId = 5;
+
+  // 设备 SN。
+  string deviceSn = 6;
+
+  // 设备 ID。
+  string deviceId = 7;
+
+  // 绑定角色。
+  int32 role = 8;
+
+  // 绑定时间戳，与表字段原样返回。
+  int64 bindTime = 9;
+
+  // 解绑时间戳，与表字段原样返回。
+  int64 unbindTime = 10;
+
+  // 设备别名。
+  string deviceAlias = 11;
+
+  // 绑定状态。0 已绑定，1 未绑定。
+  DeviceBindStatus bindStatus = 12;
+
+  // 数据来源。
+  string source = 13;
+
+  // 记录写入时间，毫秒。
+  int64 ctime = 14;
 }
