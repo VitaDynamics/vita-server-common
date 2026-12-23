@@ -1098,8 +1098,10 @@ func (x *DeviceGrowthSummaryItem) GetTodayText() string {
 
 type QueryDeviceBindHistoryRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 设备 SN 列表。最多 200 个。
-	SnList        []string `protobuf:"bytes,1,rep,name=snList,proto3" json:"snList,omitempty"`
+	// 设备 SN 列表，去空、去重后最多 20 个。
+	SnList []string `protobuf:"bytes,1,rep,name=snList,proto3" json:"snList,omitempty"`
+	// 只查首绑摘要，跳过明细查询。默认同时返回绑定、解绑明细和首绑摘要。
+	FirstBindOnly bool `protobuf:"varint,2,opt,name=firstBindOnly,proto3" json:"firstBindOnly,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1141,16 +1143,28 @@ func (x *QueryDeviceBindHistoryRequest) GetSnList() []string {
 	return nil
 }
 
+func (x *QueryDeviceBindHistoryRequest) GetFirstBindOnly() bool {
+	if x != nil {
+		return x.FirstBindOnly
+	}
+	return false
+}
+
 type QueryDeviceBindHistoryResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 状态码：0 成功，其他失败。
 	Status int32 `protobuf:"varint,1,opt,name=status,proto3" json:"status,omitempty"`
 	// 结果说明。
 	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	// 命中的绑定历史。未命中的 SN 不占位。
-	Data          []*DeviceBindHistoryInfo `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// 每个 SN 的绑定和解绑合计最多 200 条，按操作时间、ctime、id 倒序。
+	// 同用户、同状态、同操作时间的快照只保留最早一条。无有效操作时间的快照不计入明细。
+	Data []*DeviceBindHistoryInfo `protobuf:"bytes,3,rep,name=data,proto3" json:"data,omitempty"`
+	// 每个 SN 最早的一次有效绑定，不受明细上限影响。无有效绑定时不占位。
+	FirstBinds []*DeviceFirstBindInfo `protobuf:"bytes,4,rep,name=firstBinds,proto3" json:"firstBinds,omitempty"`
+	// 还有更早绑定或解绑记录未返回的 SN。仅查首绑时为空。
+	TruncatedSnList []string `protobuf:"bytes,5,rep,name=truncatedSnList,proto3" json:"truncatedSnList,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *QueryDeviceBindHistoryResponse) Reset() {
@@ -1204,6 +1218,105 @@ func (x *QueryDeviceBindHistoryResponse) GetData() []*DeviceBindHistoryInfo {
 	return nil
 }
 
+func (x *QueryDeviceBindHistoryResponse) GetFirstBinds() []*DeviceFirstBindInfo {
+	if x != nil {
+		return x.FirstBinds
+	}
+	return nil
+}
+
+func (x *QueryDeviceBindHistoryResponse) GetTruncatedSnList() []string {
+	if x != nil {
+		return x.TruncatedSnList
+	}
+	return nil
+}
+
+type DeviceFirstBindInfo struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	DeviceSn string                 `protobuf:"bytes,1,opt,name=deviceSn,proto3" json:"deviceSn,omitempty"`
+	UserId   string                 `protobuf:"bytes,2,opt,name=userId,proto3" json:"userId,omitempty"`
+	UserName string                 `protobuf:"bytes,3,opt,name=userName,proto3" json:"userName,omitempty"`
+	Phone    string                 `protobuf:"bytes,4,opt,name=phone,proto3" json:"phone,omitempty"`
+	// 首绑时间，Unix 毫秒。缺少绑定时间时使用记录写入时间。
+	FirstBindAt           int64 `protobuf:"varint,5,opt,name=firstBindAt,proto3" json:"firstBindAt,omitempty"`
+	FirstBindAtInaccurate bool  `protobuf:"varint,6,opt,name=firstBindAtInaccurate,proto3" json:"firstBindAtInaccurate,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *DeviceFirstBindInfo) Reset() {
+	*x = DeviceFirstBindInfo{}
+	mi := &file_user_and_device_query_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeviceFirstBindInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeviceFirstBindInfo) ProtoMessage() {}
+
+func (x *DeviceFirstBindInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_user_and_device_query_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeviceFirstBindInfo.ProtoReflect.Descriptor instead.
+func (*DeviceFirstBindInfo) Descriptor() ([]byte, []int) {
+	return file_user_and_device_query_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *DeviceFirstBindInfo) GetDeviceSn() string {
+	if x != nil {
+		return x.DeviceSn
+	}
+	return ""
+}
+
+func (x *DeviceFirstBindInfo) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *DeviceFirstBindInfo) GetUserName() string {
+	if x != nil {
+		return x.UserName
+	}
+	return ""
+}
+
+func (x *DeviceFirstBindInfo) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
+func (x *DeviceFirstBindInfo) GetFirstBindAt() int64 {
+	if x != nil {
+		return x.FirstBindAt
+	}
+	return 0
+}
+
+func (x *DeviceFirstBindInfo) GetFirstBindAtInaccurate() bool {
+	if x != nil {
+		return x.FirstBindAtInaccurate
+	}
+	return false
+}
+
 type DeviceBindHistoryInfo struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 历史记录 ID。
@@ -1240,7 +1353,7 @@ type DeviceBindHistoryInfo struct {
 
 func (x *DeviceBindHistoryInfo) Reset() {
 	*x = DeviceBindHistoryInfo{}
-	mi := &file_user_and_device_query_proto_msgTypes[15]
+	mi := &file_user_and_device_query_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1252,7 +1365,7 @@ func (x *DeviceBindHistoryInfo) String() string {
 func (*DeviceBindHistoryInfo) ProtoMessage() {}
 
 func (x *DeviceBindHistoryInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_user_and_device_query_proto_msgTypes[15]
+	mi := &file_user_and_device_query_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1265,7 +1378,7 @@ func (x *DeviceBindHistoryInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceBindHistoryInfo.ProtoReflect.Descriptor instead.
 func (*DeviceBindHistoryInfo) Descriptor() ([]byte, []int) {
-	return file_user_and_device_query_proto_rawDescGZIP(), []int{15}
+	return file_user_and_device_query_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeviceBindHistoryInfo) GetId() uint64 {
@@ -1446,13 +1559,25 @@ const file_user_and_device_query_proto_rawDesc = "" +
 	"\vtotalNumber\x18\x02 \x01(\x01R\vtotalNumber\x12 \n" +
 	"\vtodayNumber\x18\x03 \x01(\x01R\vtodayNumber\x12\x1c\n" +
 	"\ttotalText\x18\x04 \x01(\tR\ttotalText\x12\x1c\n" +
-	"\ttodayText\x18\x05 \x01(\tR\ttodayText\"7\n" +
+	"\ttodayText\x18\x05 \x01(\tR\ttodayText\"]\n" +
 	"\x1dQueryDeviceBindHistoryRequest\x12\x16\n" +
-	"\x06snList\x18\x01 \x03(\tR\x06snList\"\x89\x01\n" +
+	"\x06snList\x18\x01 \x03(\tR\x06snList\x12$\n" +
+	"\rfirstBindOnly\x18\x02 \x01(\bR\rfirstBindOnly\"\xf4\x01\n" +
 	"\x1eQueryDeviceBindHistoryResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\x05R\x06status\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x125\n" +
-	"\x04data\x18\x03 \x03(\v2!.basicquery.DeviceBindHistoryInfoR\x04data\"\xa5\x03\n" +
+	"\x04data\x18\x03 \x03(\v2!.basicquery.DeviceBindHistoryInfoR\x04data\x12?\n" +
+	"\n" +
+	"firstBinds\x18\x04 \x03(\v2\x1f.basicquery.DeviceFirstBindInfoR\n" +
+	"firstBinds\x12(\n" +
+	"\x0ftruncatedSnList\x18\x05 \x03(\tR\x0ftruncatedSnList\"\xd3\x01\n" +
+	"\x13DeviceFirstBindInfo\x12\x1a\n" +
+	"\bdeviceSn\x18\x01 \x01(\tR\bdeviceSn\x12\x16\n" +
+	"\x06userId\x18\x02 \x01(\tR\x06userId\x12\x1a\n" +
+	"\buserName\x18\x03 \x01(\tR\buserName\x12\x14\n" +
+	"\x05phone\x18\x04 \x01(\tR\x05phone\x12 \n" +
+	"\vfirstBindAt\x18\x05 \x01(\x03R\vfirstBindAt\x124\n" +
+	"\x15firstBindAtInaccurate\x18\x06 \x01(\bR\x15firstBindAtInaccurate\"\xa5\x03\n" +
 	"\x15DeviceBindHistoryInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x16\n" +
 	"\x06userId\x18\x02 \x01(\tR\x06userId\x12\x1a\n" +
@@ -1501,7 +1626,7 @@ func file_user_and_device_query_proto_rawDescGZIP() []byte {
 }
 
 var file_user_and_device_query_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_user_and_device_query_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_user_and_device_query_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_user_and_device_query_proto_goTypes = []any{
 	(DeviceBindStatus)(0),                    // 0: basicquery.DeviceBindStatus
 	(UserBasicQueryType)(0),                  // 1: basicquery.UserBasicQueryType
@@ -1520,7 +1645,8 @@ var file_user_and_device_query_proto_goTypes = []any{
 	(*DeviceGrowthSummaryItem)(nil),          // 14: basicquery.DeviceGrowthSummaryItem
 	(*QueryDeviceBindHistoryRequest)(nil),    // 15: basicquery.QueryDeviceBindHistoryRequest
 	(*QueryDeviceBindHistoryResponse)(nil),   // 16: basicquery.QueryDeviceBindHistoryResponse
-	(*DeviceBindHistoryInfo)(nil),            // 17: basicquery.DeviceBindHistoryInfo
+	(*DeviceFirstBindInfo)(nil),              // 17: basicquery.DeviceFirstBindInfo
+	(*DeviceBindHistoryInfo)(nil),            // 18: basicquery.DeviceBindHistoryInfo
 }
 var file_user_and_device_query_proto_depIdxs = []int32{
 	4,  // 0: basicquery.QueryDeviceBindInfoResponse.data:type_name -> basicquery.DeviceBindInfo
@@ -1532,23 +1658,24 @@ var file_user_and_device_query_proto_depIdxs = []int32{
 	10, // 6: basicquery.BatchQueryUserBasicInfoItem.user:type_name -> basicquery.UserBasicInfo
 	13, // 7: basicquery.QueryDeviceGrowthSummaryResponse.data:type_name -> basicquery.DeviceGrowthSummary
 	14, // 8: basicquery.DeviceGrowthSummary.info:type_name -> basicquery.DeviceGrowthSummaryItem
-	17, // 9: basicquery.QueryDeviceBindHistoryResponse.data:type_name -> basicquery.DeviceBindHistoryInfo
-	0,  // 10: basicquery.DeviceBindHistoryInfo.bindStatus:type_name -> basicquery.DeviceBindStatus
-	2,  // 11: basicquery.UserAndDeviceQueryService.QueryDeviceBindInfo:input_type -> basicquery.QueryDeviceBindInfoRequest
-	5,  // 12: basicquery.UserAndDeviceQueryService.QueryUserBasicInfo:input_type -> basicquery.QueryUserBasicInfoRequest
-	7,  // 13: basicquery.UserAndDeviceQueryService.BatchQueryUserBasicInfo:input_type -> basicquery.BatchQueryUserBasicInfoRequest
-	11, // 14: basicquery.UserAndDeviceQueryService.QueryDeviceGrowthSummary:input_type -> basicquery.QueryDeviceGrowthSummaryRequest
-	15, // 15: basicquery.UserAndDeviceQueryService.QueryDeviceBindHistory:input_type -> basicquery.QueryDeviceBindHistoryRequest
-	3,  // 16: basicquery.UserAndDeviceQueryService.QueryDeviceBindInfo:output_type -> basicquery.QueryDeviceBindInfoResponse
-	6,  // 17: basicquery.UserAndDeviceQueryService.QueryUserBasicInfo:output_type -> basicquery.QueryUserBasicInfoResponse
-	8,  // 18: basicquery.UserAndDeviceQueryService.BatchQueryUserBasicInfo:output_type -> basicquery.BatchQueryUserBasicInfoResponse
-	12, // 19: basicquery.UserAndDeviceQueryService.QueryDeviceGrowthSummary:output_type -> basicquery.QueryDeviceGrowthSummaryResponse
-	16, // 20: basicquery.UserAndDeviceQueryService.QueryDeviceBindHistory:output_type -> basicquery.QueryDeviceBindHistoryResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	18, // 9: basicquery.QueryDeviceBindHistoryResponse.data:type_name -> basicquery.DeviceBindHistoryInfo
+	17, // 10: basicquery.QueryDeviceBindHistoryResponse.firstBinds:type_name -> basicquery.DeviceFirstBindInfo
+	0,  // 11: basicquery.DeviceBindHistoryInfo.bindStatus:type_name -> basicquery.DeviceBindStatus
+	2,  // 12: basicquery.UserAndDeviceQueryService.QueryDeviceBindInfo:input_type -> basicquery.QueryDeviceBindInfoRequest
+	5,  // 13: basicquery.UserAndDeviceQueryService.QueryUserBasicInfo:input_type -> basicquery.QueryUserBasicInfoRequest
+	7,  // 14: basicquery.UserAndDeviceQueryService.BatchQueryUserBasicInfo:input_type -> basicquery.BatchQueryUserBasicInfoRequest
+	11, // 15: basicquery.UserAndDeviceQueryService.QueryDeviceGrowthSummary:input_type -> basicquery.QueryDeviceGrowthSummaryRequest
+	15, // 16: basicquery.UserAndDeviceQueryService.QueryDeviceBindHistory:input_type -> basicquery.QueryDeviceBindHistoryRequest
+	3,  // 17: basicquery.UserAndDeviceQueryService.QueryDeviceBindInfo:output_type -> basicquery.QueryDeviceBindInfoResponse
+	6,  // 18: basicquery.UserAndDeviceQueryService.QueryUserBasicInfo:output_type -> basicquery.QueryUserBasicInfoResponse
+	8,  // 19: basicquery.UserAndDeviceQueryService.BatchQueryUserBasicInfo:output_type -> basicquery.BatchQueryUserBasicInfoResponse
+	12, // 20: basicquery.UserAndDeviceQueryService.QueryDeviceGrowthSummary:output_type -> basicquery.QueryDeviceGrowthSummaryResponse
+	16, // 21: basicquery.UserAndDeviceQueryService.QueryDeviceBindHistory:output_type -> basicquery.QueryDeviceBindHistoryResponse
+	17, // [17:22] is the sub-list for method output_type
+	12, // [12:17] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_user_and_device_query_proto_init() }
@@ -1562,7 +1689,7 @@ func file_user_and_device_query_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_and_device_query_proto_rawDesc), len(file_user_and_device_query_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   16,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

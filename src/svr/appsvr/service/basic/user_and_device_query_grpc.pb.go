@@ -38,7 +38,7 @@ type UserAndDeviceQueryServiceClient interface {
 	BatchQueryUserBasicInfo(ctx context.Context, in *BatchQueryUserBasicInfoRequest, opts ...grpc.CallOption) (*BatchQueryUserBasicInfoResponse, error)
 	// 按手机号与设备 SN 查询设备成长监控数据（对接 GetGrowthSummary）。
 	QueryDeviceGrowthSummary(ctx context.Context, in *QueryDeviceGrowthSummaryRequest, opts ...grpc.CallOption) (*QueryDeviceGrowthSummaryResponse, error)
-	// 按设备 SN 列表查询绑定历史，记录中同时返回用户名和手机号。
+	// 按设备 SN 列表查询最近的绑定、解绑记录及全历史首绑摘要。
 	QueryDeviceBindHistory(ctx context.Context, in *QueryDeviceBindHistoryRequest, opts ...grpc.CallOption) (*QueryDeviceBindHistoryResponse, error)
 }
 
@@ -112,7 +112,7 @@ type UserAndDeviceQueryServiceServer interface {
 	BatchQueryUserBasicInfo(context.Context, *BatchQueryUserBasicInfoRequest) (*BatchQueryUserBasicInfoResponse, error)
 	// 按手机号与设备 SN 查询设备成长监控数据（对接 GetGrowthSummary）。
 	QueryDeviceGrowthSummary(context.Context, *QueryDeviceGrowthSummaryRequest) (*QueryDeviceGrowthSummaryResponse, error)
-	// 按设备 SN 列表查询绑定历史，记录中同时返回用户名和手机号。
+	// 按设备 SN 列表查询最近的绑定、解绑记录及全历史首绑摘要。
 	QueryDeviceBindHistory(context.Context, *QueryDeviceBindHistoryRequest) (*QueryDeviceBindHistoryResponse, error)
 	mustEmbedUnimplementedUserAndDeviceQueryServiceServer()
 }
