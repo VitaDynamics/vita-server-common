@@ -37,6 +37,8 @@ message DeviceInfo {
   google.protobuf.Timestamp lastTime = 22;          // 最后一次在线时间
   string lifecycleStatus = 23;                      // 生命周期状态
   string deviceBelongingType = 24;                 // 设备归属类型
+  // 设备属性。key 为属性名，例如 otaVersion、wifiIp；value 为对应的字符串值。
+  map<string, string> attributes = 25;
 }
 
 // GetDevicesBySnListResponse 设备信息列表

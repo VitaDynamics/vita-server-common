@@ -254,8 +254,10 @@ type DeviceInfo struct {
 	LastTime               *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=lastTime,proto3" json:"lastTime,omitempty"`                             // 最后一次在线时间
 	LifecycleStatus        string                 `protobuf:"bytes,23,opt,name=lifecycleStatus,proto3" json:"lifecycleStatus,omitempty"`               // 生命周期状态
 	DeviceBelongingType    string                 `protobuf:"bytes,24,opt,name=deviceBelongingType,proto3" json:"deviceBelongingType,omitempty"`       // 设备归属类型
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// 设备属性。key 为属性名，例如 otaVersion、wifiIp；value 为对应的字符串值。
+	Attributes    map[string]string `protobuf:"bytes,25,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeviceInfo) Reset() {
@@ -454,6 +456,13 @@ func (x *DeviceInfo) GetDeviceBelongingType() string {
 		return x.DeviceBelongingType
 	}
 	return ""
+}
+
+func (x *DeviceInfo) GetAttributes() map[string]string {
+	if x != nil {
+		return x.Attributes
+	}
+	return nil
 }
 
 // GetDevicesBySnListResponse 设备信息列表
@@ -845,7 +854,7 @@ const file_device_proto_rawDesc = "" +
 	"\n" +
 	"\fdevice.proto\x12\tdevicesvr\x1a\x1fgoogle/protobuf/timestamp.proto\"3\n" +
 	"\x19GetDevicesBySnListRequest\x12\x16\n" +
-	"\x06snList\x18\x01 \x03(\tR\x06snList\"\xba\x06\n" +
+	"\x06snList\x18\x01 \x03(\tR\x06snList\"\xc0\a\n" +
 	"\n" +
 	"DeviceInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
@@ -884,7 +893,13 @@ const file_device_proto_rawDesc = "" +
 	"linkStatus\x126\n" +
 	"\blastTime\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\blastTime\x12(\n" +
 	"\x0flifecycleStatus\x18\x17 \x01(\tR\x0flifecycleStatus\x120\n" +
-	"\x13deviceBelongingType\x18\x18 \x01(\tR\x13deviceBelongingType\"\x93\x01\n" +
+	"\x13deviceBelongingType\x18\x18 \x01(\tR\x13deviceBelongingType\x12E\n" +
+	"\n" +
+	"attributes\x18\x19 \x03(\v2%.devicesvr.DeviceInfo.AttributesEntryR\n" +
+	"attributes\x1a=\n" +
+	"\x0fAttributesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x93\x01\n" +
 	"\x1aGetDevicesInfoListResponse\x12/\n" +
 	"\adevices\x18\x01 \x03(\v2\x15.devicesvr.DeviceInfoR\adevices\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
@@ -951,7 +966,7 @@ func file_device_proto_rawDescGZIP() []byte {
 }
 
 var file_device_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_device_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_device_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_device_proto_goTypes = []any{
 	(QueryType)(0),                     // 0: devicesvr.QueryType
 	(DeviceBindStatus)(0),              // 1: devicesvr.DeviceBindStatus
@@ -964,31 +979,33 @@ var file_device_proto_goTypes = []any{
 	(*UpdateDeviceAliasResponse)(nil),  // 8: devicesvr.UpdateDeviceAliasResponse
 	(*UpdateDeviceRequest)(nil),        // 9: devicesvr.UpdateDeviceRequest
 	(*UpdateDeviceResponse)(nil),       // 10: devicesvr.UpdateDeviceResponse
-	(*timestamppb.Timestamp)(nil),      // 11: google.protobuf.Timestamp
+	nil,                                // 11: devicesvr.DeviceInfo.AttributesEntry
+	(*timestamppb.Timestamp)(nil),      // 12: google.protobuf.Timestamp
 }
 var file_device_proto_depIdxs = []int32{
-	11, // 0: devicesvr.DeviceInfo.createTime:type_name -> google.protobuf.Timestamp
-	11, // 1: devicesvr.DeviceInfo.updateTime:type_name -> google.protobuf.Timestamp
-	11, // 2: devicesvr.DeviceInfo.lastTime:type_name -> google.protobuf.Timestamp
-	4,  // 3: devicesvr.GetDevicesInfoListResponse.devices:type_name -> devicesvr.DeviceInfo
-	0,  // 4: devicesvr.SearchDevicesRequest.queryType:type_name -> devicesvr.QueryType
-	4,  // 5: devicesvr.UpdateDeviceAliasResponse.device:type_name -> devicesvr.DeviceInfo
-	1,  // 6: devicesvr.UpdateDeviceRequest.bindStatus:type_name -> devicesvr.DeviceBindStatus
-	2,  // 7: devicesvr.UpdateDeviceRequest.updateType:type_name -> devicesvr.DeviceUpdateType
-	4,  // 8: devicesvr.UpdateDeviceResponse.device:type_name -> devicesvr.DeviceInfo
-	3,  // 9: devicesvr.DeviceService.GetDevicesBySnList:input_type -> devicesvr.GetDevicesBySnListRequest
-	6,  // 10: devicesvr.DeviceService.SearchDevicesByCondition:input_type -> devicesvr.SearchDevicesRequest
-	7,  // 11: devicesvr.DeviceService.UpdateDeviceAlias:input_type -> devicesvr.UpdateDeviceAliasRequest
-	9,  // 12: devicesvr.DeviceService.UpdateDevice:input_type -> devicesvr.UpdateDeviceRequest
-	5,  // 13: devicesvr.DeviceService.GetDevicesBySnList:output_type -> devicesvr.GetDevicesInfoListResponse
-	5,  // 14: devicesvr.DeviceService.SearchDevicesByCondition:output_type -> devicesvr.GetDevicesInfoListResponse
-	8,  // 15: devicesvr.DeviceService.UpdateDeviceAlias:output_type -> devicesvr.UpdateDeviceAliasResponse
-	10, // 16: devicesvr.DeviceService.UpdateDevice:output_type -> devicesvr.UpdateDeviceResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	12, // 0: devicesvr.DeviceInfo.createTime:type_name -> google.protobuf.Timestamp
+	12, // 1: devicesvr.DeviceInfo.updateTime:type_name -> google.protobuf.Timestamp
+	12, // 2: devicesvr.DeviceInfo.lastTime:type_name -> google.protobuf.Timestamp
+	11, // 3: devicesvr.DeviceInfo.attributes:type_name -> devicesvr.DeviceInfo.AttributesEntry
+	4,  // 4: devicesvr.GetDevicesInfoListResponse.devices:type_name -> devicesvr.DeviceInfo
+	0,  // 5: devicesvr.SearchDevicesRequest.queryType:type_name -> devicesvr.QueryType
+	4,  // 6: devicesvr.UpdateDeviceAliasResponse.device:type_name -> devicesvr.DeviceInfo
+	1,  // 7: devicesvr.UpdateDeviceRequest.bindStatus:type_name -> devicesvr.DeviceBindStatus
+	2,  // 8: devicesvr.UpdateDeviceRequest.updateType:type_name -> devicesvr.DeviceUpdateType
+	4,  // 9: devicesvr.UpdateDeviceResponse.device:type_name -> devicesvr.DeviceInfo
+	3,  // 10: devicesvr.DeviceService.GetDevicesBySnList:input_type -> devicesvr.GetDevicesBySnListRequest
+	6,  // 11: devicesvr.DeviceService.SearchDevicesByCondition:input_type -> devicesvr.SearchDevicesRequest
+	7,  // 12: devicesvr.DeviceService.UpdateDeviceAlias:input_type -> devicesvr.UpdateDeviceAliasRequest
+	9,  // 13: devicesvr.DeviceService.UpdateDevice:input_type -> devicesvr.UpdateDeviceRequest
+	5,  // 14: devicesvr.DeviceService.GetDevicesBySnList:output_type -> devicesvr.GetDevicesInfoListResponse
+	5,  // 15: devicesvr.DeviceService.SearchDevicesByCondition:output_type -> devicesvr.GetDevicesInfoListResponse
+	8,  // 16: devicesvr.DeviceService.UpdateDeviceAlias:output_type -> devicesvr.UpdateDeviceAliasResponse
+	10, // 17: devicesvr.DeviceService.UpdateDevice:output_type -> devicesvr.UpdateDeviceResponse
+	14, // [14:18] is the sub-list for method output_type
+	10, // [10:14] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_device_proto_init() }
@@ -1002,7 +1019,7 @@ func file_device_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_device_proto_rawDesc), len(file_device_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
